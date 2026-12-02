@@ -28,6 +28,7 @@ public class SecurityConfig {
                                 auth
                                         .requestMatchers("/api/jamboSwift/public/**").permitAll()
                                         .requestMatchers("/posts-tester.html").permitAll()
+                                        .requestMatchers("/.well-known/**").permitAll()
                                         .anyRequest().authenticated()
                 )
                 .httpBasic(Customizer.withDefaults())
