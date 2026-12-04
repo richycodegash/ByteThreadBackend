@@ -275,13 +275,14 @@ public class PostService {
             throw new ClientNotFoundException("client conflict.");
         }*/
 
-        String userName=accountName.trim().toLowerCase();
+        String userName=accountName.trim();
+        System.out.println("\n**** user name in the service "+userName);
 
         Account account=accountRepo.findByAccountName(userName).orElseThrow(
                 ()-> new ClientNotFoundException("client conflict.")
         );
 
-        String accName=accountName.trim().toLowerCase();
+        String accName=accountName.trim();
 
         Page<Post> posts=postRepo.findByAccount(accName, pageable);
 
