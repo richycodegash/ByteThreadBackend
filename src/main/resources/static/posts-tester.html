@@ -123,9 +123,31 @@
     scroll-snap-stop: always;
     overflow: hidden;
     color: #fff;
+    display: flex;
+    flex-direction: column;
+    background: #0d1117;
   }
-  .media { position: absolute; inset: 0; }
-  .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* The picture gets its own area above the text, shown whole (never cropped). */
+  .media { position: relative; flex: 1; min-height: 0; }
+  .media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  /* A blurred, dimmed copy of the same picture fills the card behind it, so wide or tall pictures leave no empty bars. */
+  .slide > img.bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(26px) brightness(0.5);
+    transform: scale(1.2);
+  }
+  .media .ph { position: absolute; inset: 0; }
   .ph {
     width: 100%;
     height: 100%;
@@ -140,15 +162,13 @@
   .ph svg { width: 88px; height: 88px; }
 
   .info {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    position: relative;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 64px 16px 20px;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0));
+    padding: 14px 16px 18px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.4));
   }
   .info h2 { margin: 0; font-size: 1.25rem; line-height: 1.25; }
   .excerpt {
@@ -596,6 +616,17 @@
     slide.addEventListener("click", () => openReader(post));
     slide.addEventListener("keydown", e => { if (e.target === slide && e.key === "Enter") openReader(post); });
 
+    let bg = null;
+    if (post.imageUrl) {
+      bg = el("img", "bg");          // blurred copy behind the picture
+      bg.alt = "";
+      bg.setAttribute("aria-hidden", "true");
+      bg.decoding = "async";
+      bg.src = post.imageUrl;
+      bg.onerror = () => bg.remove();
+      slide.appendChild(bg);
+    }
+
     const media = el("div", "media");
     if (post.imageUrl) {
       const img = el("img");
@@ -603,7 +634,7 @@
       img.loading = "eager";      // the feed scrolls one post at a time, so lazy loading only causes a blank flash
       img.decoding = "async";
       img.src = post.imageUrl;
-      img.onerror = () => media.replaceChildren(makePlaceholder());  // broken link -> placeholder
+      img.onerror = () => { media.replaceChildren(makePlaceholder()); if (bg) bg.remove(); };  // broken link -> placeholder
       media.appendChild(img);
     } else {
       media.appendChild(makePlaceholder());
