@@ -47,12 +47,14 @@ public class LikeService {
                 ()->new ClientNotFoundException("Invalid post")
         );
 
+        Account postAccount=post.getAccount();
+
         if (likeRepo.existsByAccountAndPost(account,post)){
             throw new InvalidTransaction("You had already liked");
         }
 
         post.setLikesCount(post.getLikesCount() + 1);
-        account.setLikeCount(account.getLikeCount() + 1);
+        postAccount.setLikeCount(postAccount.getLikeCount() + 1);
 
         Like like=Like.builder()
                 .account(account)
@@ -61,7 +63,7 @@ public class LikeService {
 
         Like savedLike=likeRepo.save(like);
         postRepo.save(post);
-        accountRepo.save(account);
+        accountRepo.save(postAccount);
 
         /*
         this was the initial thought....but it cost N+1 query problem
