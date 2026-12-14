@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Posts feed tester</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
     --bg: #f5f6f8;
@@ -416,6 +420,213 @@
     overflow-wrap: anywhere;
   }
   .r-tags { margin-top: 28px; }
+  /* ---------- more tools in the header ---------- */
+  .tools { display: flex; align-items: center; gap: 8px; }
+
+  /* ---------- feed card extras ---------- */
+  .phone { position: relative; }
+  #progress {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    right: 12px;
+    z-index: 2;
+    display: flex;
+    gap: 4px;
+    pointer-events: none;
+  }
+  #progress .seg { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.3); }
+  #progress .seg.done { background: #fff; }
+  #progress[data-mode="bar"] { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.3); }
+  #progress .bar-fill { height: 3px; border-radius: 2px; background: #fff; transition: width 0.2s; }
+
+  #ptr {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 4;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.72);
+    border-radius: 999px;
+    transform: translate(-50%, -44px);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.2s, opacity 0.2s;
+  }
+
+  .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .share-btn {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .share-btn:hover { background: rgba(255, 255, 255, 0.28); }
+  .share-btn svg { width: 18px; height: 18px; }
+
+  /* ---------- loading skeleton ---------- */
+  .skeleton {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    scroll-snap-align: start;
+    background: #0d1117;
+  }
+  .sk-media { flex: 1; margin: 18px 14px 14px; border-radius: 10px; }
+  .sk-info { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 22px; }
+  .sk-line { height: 14px; border-radius: 6px; }
+  .sk-line.w70 { width: 70%; }
+  .sk-line.w55 { width: 55%; }
+  .sk-line.w40 { width: 40%; }
+  .sk-media, .sk-line {
+    background: linear-gradient(90deg, #1b2330 25%, #283245 37%, #1b2330 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.4s ease infinite;
+  }
+  @keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+  @media (prefers-reduced-motion: reduce) { .sk-media, .sk-line { animation: none; } }
+
+  .msg { flex-direction: column; gap: 12px; }
+
+  /* ---------- reader bar with a share button ---------- */
+  .r-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .r-hero img { cursor: zoom-in; }
+
+  /* ---------- request inspector ---------- */
+  #inspector {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 15;
+    height: min(55vh, 480px);
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    color: var(--text);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.28);
+  }
+  .insp-bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  .insp-count { color: var(--muted); font-size: 0.85rem; }
+  .insp-spacer { flex: 1; }
+  .insp-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, 38%) 1fr; }
+  .insp-list { margin: 0; padding: 0; list-style: none; overflow-y: auto; border-right: 1px solid var(--line); }
+  .insp-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 0.82rem;
+    text-align: left;
+    color: var(--text);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .insp-row:hover { background: var(--bg); }
+  .insp-row.selected { background: var(--bg); box-shadow: inset 3px 0 0 var(--accent); }
+  .insp-status { font-weight: 700; min-width: 2.4em; }
+  .insp-status.ok { color: #1a8f4c; }
+  .insp-status.bad { color: var(--error-text); }
+  .insp-ms { color: var(--muted); white-space: nowrap; }
+  .insp-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .insp-detail { overflow: auto; padding: 10px 14px; }
+  .insp-meta { font-size: 0.84rem; color: var(--muted); line-height: 1.7; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .insp-meta b { color: var(--text); }
+  #inspBody {
+    margin: 0;
+    font: 0.78rem/1.5 ui-monospace, Consolas, "Courier New", monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .insp-empty { padding: 18px 14px; color: var(--muted); font-size: 0.9rem; }
+
+  /* ---------- zoomable image viewer ---------- */
+  #lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.95);
+    touch-action: none;
+    user-select: none;
+  }
+  #lbImg {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transform-origin: center;
+    touch-action: none;
+    -webkit-user-drag: none;
+  }
+  .lb-close {
+    position: absolute;
+    top: max(14px, env(safe-area-inset-top));
+    right: 14px;
+    z-index: 2;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.16);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .lb-close svg { width: 20px; height: 20px; }
+  .lb-hint {
+    position: absolute;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 14px;
+    font-size: 0.8rem;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.6);
+    border-radius: 999px;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: hint-fade 4s forwards;
+  }
+  @keyframes hint-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+  /* ---------- toast ---------- */
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    z-index: 40;
+    transform: translateX(-50%);
+    padding: 9px 18px;
+    font-size: 0.9rem;
+    color: #fff;
+    background: rgba(20, 26, 34, 0.94);
+    border-radius: 999px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  @media (max-width: 560px) {
+    .insp-body { grid-template-columns: 1fr; grid-template-rows: 38% 1fr; }
+    .insp-list { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
 </style>
 </head>
 <body>
@@ -435,6 +646,11 @@
   </form>
   <div class="auth">
     <input type="text" id="account" aria-label="Account name" placeholder="Your account name (added to every request)" autocomplete="off" spellcheck="false">
+    <input type="search" id="search" aria-label="Filter loaded posts" placeholder="Filter loaded posts" autocomplete="off" spellcheck="false">
+    <div class="tools">
+      <button type="button" class="link-btn" id="inspectorBtn">Inspector</button>
+      <button type="button" class="link-btn" id="installBtn" hidden>Install app</button>
+    </div>
     <div id="session" hidden>
       <span id="sessionLabel"></span>
       <button type="button" class="link-btn" id="signOut">Sign out</button>
@@ -464,7 +680,11 @@
     </form>
   </section>
 
-  <div class="phone" id="phone" hidden><div id="feed"></div></div>
+  <div class="phone" id="phone" hidden>
+    <div id="feed"></div>
+    <div id="progress" aria-hidden="true"></div>
+    <div id="ptr" aria-hidden="true">Pull to refresh</div>
+  </div>
 
   <div id="controls" hidden>
     <button type="button" class="nav" id="up" aria-label="Previous post" title="Previous (Up arrow)">
@@ -484,9 +704,40 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       Back to feed
     </button>
+    <button type="button" class="r-close" id="readerShare">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+      Share
+    </button>
   </div>
   <article class="r-article" id="readerBody"></article>
 </div>
+
+<aside id="inspector" aria-label="Request inspector" hidden>
+  <div class="insp-bar">
+    <strong>Request inspector</strong>
+    <span id="inspCount" class="insp-count"></span>
+    <span class="insp-spacer"></span>
+    <button type="button" class="link-btn" id="inspClear">Clear</button>
+    <button type="button" class="link-btn" id="inspClose">Close</button>
+  </div>
+  <div class="insp-body">
+    <ul id="inspList" class="insp-list"></ul>
+    <div class="insp-detail">
+      <div id="inspMeta" class="insp-meta"></div>
+      <pre id="inspBody"></pre>
+    </div>
+  </div>
+</aside>
+
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer" hidden>
+  <button type="button" id="lbClose" class="lb-close" aria-label="Close image">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <img id="lbImg" alt="" draggable="false">
+  <div class="lb-hint">Pinch or scroll to zoom. Double-tap to zoom in and out.</div>
+</div>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
   const form = document.getElementById("form");
@@ -518,6 +769,23 @@
   const tagBar = document.getElementById("tagBar");
   const tagLabel = document.getElementById("tagLabel");
   const tagClear = document.getElementById("tagClear");
+  const searchInput = document.getElementById("search");
+  const inspectorBtn = document.getElementById("inspectorBtn");
+  const installBtn = document.getElementById("installBtn");
+  const inspector = document.getElementById("inspector");
+  const inspCount = document.getElementById("inspCount");
+  const inspList = document.getElementById("inspList");
+  const inspMeta = document.getElementById("inspMeta");
+  const inspBody = document.getElementById("inspBody");
+  const inspClear = document.getElementById("inspClear");
+  const inspClose = document.getElementById("inspClose");
+  const readerShare = document.getElementById("readerShare");
+  const lightbox = document.getElementById("lightbox");
+  const lbImg = document.getElementById("lbImg");
+  const lbClose = document.getElementById("lbClose");
+  const toastBox = document.getElementById("toast");
+  const progressBox = document.getElementById("progress");
+  const ptrBox = document.getElementById("ptr");
 
   // Every request is  <base URL field> + API_BASE_PATH + one of:
   //   /post?accountName=<account>            main feed
@@ -535,6 +803,8 @@
   const PRELOAD_AHEAD = 3;    // start loading the next page when this many posts (or fewer) are left to scroll
   let feedId = 0;             // changes whenever a new feed starts, so late answers for an old feed are thrown away
   let prefetched = null;      // { id, page, promise }: the next page, already requested in the background
+  let allPosts = [];          // every post loaded for the current feed (the filter box works on these)
+  let firstLoading = false;   // true while the first page of a feed is on its way
 
   /* ---------- helpers ---------- */
   function el(tag, className, text) {
@@ -594,9 +864,91 @@
     return url.toString();
   }
 
+  /* ---------- dates, reading time, toast, sharing ---------- */
+  const rtf = (typeof Intl !== "undefined" && Intl.RelativeTimeFormat)
+    ? new Intl.RelativeTimeFormat(undefined, { numeric: "auto" })
+    : null;
+
+  function isLocalBackend() {
+    try { return /^(localhost|127\.|192\.168\.|10\.)/i.test(new URL(normalizeBase(urlInput.value)).hostname); }
+    catch (e) { return true; }
+  }
+
+  // createdAt comes as a LocalDateTime, which has no time zone in its text. A backend running on this computer uses
+  // this computer's zone; a deployed one almost always runs on UTC, so UTC is assumed for any address that is not local.
+  function parseDate(value) {
+    if (!value) return null;
+    let v = String(value).replace(/(\.\d{3})\d+/, "$1");
+    if (!/(Z|[+-]\d\d:?\d\d)$/i.test(v) && !isLocalBackend()) v += "Z";
+    const d = new Date(v);
+    return isNaN(d) ? null : d;
+  }
+
   function formatDate(value) {
-    const d = new Date(value);
-    return isNaN(d) ? "" : d.toLocaleString();
+    const d = parseDate(value);
+    return d ? d.toLocaleString() : "";
+  }
+
+  function timeAgo(value) {
+    const d = parseDate(value);
+    if (!d) return "";
+    const sec = Math.round((d.getTime() - Date.now()) / 1000);   // negative = in the past
+    if (sec > -45) return "just now";                            // also covers small clock differences
+    const abs = -sec;
+    const units = [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]];
+    for (const [unit, secs] of units) {
+      if (abs >= secs) {
+        const n = -Math.round(abs / secs);
+        return rtf ? rtf.format(n, unit) : Math.abs(n) + " " + unit + (n === -1 ? "" : "s") + " ago";
+      }
+    }
+    return "just now";
+  }
+
+  function readingTime(post) {
+    const text = post.content === null || post.content === undefined ? "" : String(post.content).trim();
+    if (!text) return "";
+    const words = text.split(/\s+/).length;
+    return Math.max(1, Math.round(words / 200)) + " min read";
+  }
+
+  let toastTimer = null;
+  function toast(message) {
+    toastBox.textContent = message;
+    toastBox.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastBox.hidden = true; }, 2200);
+  }
+
+  async function sharePost(post) {
+    const body = [post.excerpt, post.imageUrl].filter(Boolean).join("\n\n");
+    const title = post.title || "Post";
+    if (navigator.share) {                                    // phones: the built-in share sheet
+      try { await navigator.share(body ? { title, text: body } : { title }); return; }
+      catch (err) { if (err && err.name === "AbortError") return; }   // sheet closed: nothing more to do
+    }
+    const text = [title, body].filter(Boolean).join("\n\n");
+    try { await navigator.clipboard.writeText(text); toast("Copied to clipboard"); return; } catch (e) {}
+    const ta = document.createElement("textarea");           // last resort, e.g. a page opened from a file
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    toast(ok ? "Copied to clipboard" : "Could not share or copy");
+  }
+
+  function shareButton(post) {
+    const b = el("button", "share-btn");
+    b.type = "button";
+    b.title = "Share";
+    b.setAttribute("aria-label", "Share post");
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>';
+    b.addEventListener("click", e => { e.stopPropagation(); sharePost(post); });
+    return b;
   }
 
   /* ---------- rendering ---------- */
@@ -659,8 +1011,13 @@
       info.appendChild(row);
     }
 
-    const meta = [post.authorName, formatDate(post.createdAt)].filter(Boolean).join(" on ");
-    if (meta) info.appendChild(el("div", "meta", meta));
+    const metaRow = el("div", "meta-row");
+    const meta = el("div", "meta", [post.authorName, timeAgo(post.createdAt), readingTime(post)].filter(Boolean).join(" \u00B7 "));
+    const fullDate = formatDate(post.createdAt);
+    if (fullDate) meta.title = fullDate;
+    metaRow.appendChild(meta);
+    metaRow.appendChild(shareButton(post));
+    info.appendChild(metaRow);
 
     slide.appendChild(info);
     return slide;
@@ -722,6 +1079,7 @@
     if (!reader.hidden) closeReader();
     source.tag = tag;
     source.author = null;
+    searchInput.value = "";
     updateTagBar();
     loadFirst();
   }
@@ -730,15 +1088,18 @@
     if (!reader.hidden) closeReader();
     source.author = author;
     source.tag = null;
+    searchInput.value = "";
     updateTagBar();
     loadFirst();
   }
 
   /* ---------- full post view ---------- */
   let lastFocus = null;
+  let readerPost = null;      // the post shown in the full view (the Share button uses it)
 
   function openReader(post) {
     lastFocus = document.activeElement;
+    readerPost = post;
     const parts = [];
 
     const hero = el("div", "r-hero");
@@ -746,6 +1107,8 @@
       const img = el("img");
       img.alt = post.title || "Post image";
       img.src = post.imageUrl;
+      img.title = "Click to zoom";
+      img.addEventListener("click", () => openLightbox(post.imageUrl, post.title));
       img.onerror = () => hero.replaceChildren(makePlaceholder());
       hero.appendChild(img);
     } else {
@@ -772,8 +1135,16 @@
       a.addEventListener("click", () => openAuthor(post.authorName));
       metaRow.appendChild(a);
     }
-    const when = formatDate(post.createdAt);
-    if (when) metaRow.append((post.authorName ? " on " : "") + when);
+    const ago = timeAgo(post.createdAt);
+    const fullDate = formatDate(post.createdAt);
+    const reading = readingTime(post);
+    if (ago) {
+      if (post.authorName) metaRow.append(" \u00B7 ");
+      const t = el("span", "", ago);
+      if (fullDate) t.title = fullDate;
+      metaRow.appendChild(t);
+    }
+    if (reading) metaRow.append((metaRow.childNodes.length ? " \u00B7 " : "") + reading);
     if (metaRow.childNodes.length) parts.push(metaRow);
 
     const content = post.content === null || post.content === undefined || post.content === ""
@@ -810,19 +1181,97 @@
     updateControls();
   }
 
+  // Grey, shimmering stand-in for a post while the first page is loading
+  function showSkeleton() {
+    const sk = el("div", "skeleton");
+    sk.innerHTML = '<div class="sk-media"></div><div class="sk-info"><div class="sk-line w70"></div><div class="sk-line w40"></div><div class="sk-line"></div><div class="sk-line w55"></div></div>';
+    feed.replaceChildren(sk);
+    slideCount = 0;
+    current = 0;
+    updateControls();
+  }
+
+  /* ---------- filtering the posts that are already loaded ---------- */
+  function filterText() { return searchInput.value.trim().toLowerCase(); }
+
+  function matchesFilter(post, q) {
+    return [post.title, post.excerpt, post.content, post.authorName, (post.tags || []).join(" "), (post.categoryName || []).join(" ")]
+      .filter(Boolean).join(" ").toLowerCase().includes(q);
+  }
+
+  function visiblePosts() {
+    const q = filterText();
+    return q ? allPosts.filter(p => matchesFilter(p, q)) : allPosts;
+  }
+
+  function emptyFeedText() {
+    return source.author ? "No posts found for " + source.author + "."
+      : source.tag ? "No posts found for #" + source.tag + "."
+      : "The request worked, but there are no posts to show.";
+  }
+
+  // Draws the feed from allPosts, narrowed by the filter box
+  function renderFeed() {
+    const list = visiblePosts();
+    if (!list.length) {
+      const q = searchInput.value.trim();
+      const filtered = q && allPosts.length;
+      const box = el("div", "msg");
+      box.appendChild(el("div", "", filtered ? "No loaded posts match \u201C" + q + "\u201D." : emptyFeedText()));
+      if (filtered && more) {
+        const b = el("button", "link-btn", "Load the next page");
+        b.type = "button";
+        b.addEventListener("click", () => loadMore());
+        box.appendChild(b);
+      }
+      feed.replaceChildren(box);
+      slideCount = 0;
+      current = 0;
+      updateControls();
+      return;
+    }
+    feed.replaceChildren(...list.map(renderSlide));
+    slideCount = list.length;
+    current = 0;
+    feed.scrollTop = 0;
+    updateControls();
+  }
+
   /* ---------- up / down state ---------- */
   function hasMore() { return more; }
 
   function updateControls() {
-    const total = totalElements !== null
-      ? Math.max(totalElements, slideCount)
-      : slideCount + (more ? "+" : "");
+    const filtering = filterText() !== "";
+    const total = filtering || totalElements === null
+      ? slideCount + (more ? "+" : "")
+      : Math.max(totalElements, slideCount);
     counter.textContent = slideCount ? (current + 1) + " / " + total : "0 / 0";
     pageInfo.textContent = slideCount
-      ? "page " + (pageNumber + 1) + (more ? "" : " (last)")
+      ? (filtering ? "filtered" : "page " + (pageNumber + 1) + (more ? "" : " (last)"))
       : "";
     upBtn.disabled = !slideCount || current <= 0;
     downBtn.disabled = !slideCount || (current >= slideCount - 1 && !hasMore());
+    renderProgress(filtering);
+  }
+
+  // Thin bar at the top of the card: one segment per post when there are few, a single bar when there are many.
+  function renderProgress(filtering) {
+    if (!slideCount) { progressBox.replaceChildren(); delete progressBox.dataset.mode; return; }
+    const known = !filtering && totalElements !== null ? Math.max(totalElements, slideCount) : slideCount;
+    if (!more && known <= 12) {
+      if (progressBox.dataset.mode !== "seg" || progressBox.children.length !== known) {
+        progressBox.replaceChildren(...Array.from({ length: known }, () => el("span", "seg")));
+        progressBox.dataset.mode = "seg";
+      }
+      Array.from(progressBox.children).forEach((seg, i) => seg.classList.toggle("done", i <= current));
+    } else {
+      if (progressBox.dataset.mode !== "bar") {
+        progressBox.replaceChildren(el("span", "bar-fill"));
+        progressBox.dataset.mode = "bar";
+      }
+      const fraction = Math.min((current + 1) / known, more ? 0.97 : 1);
+      progressBox.firstChild.style.width = (fraction * 100) + "%";
+    }
   }
 
   function indexFromScroll() {
@@ -839,18 +1288,36 @@
   }
 
   /* ---------- loading ---------- */
+  function prettyJson(text) {
+    try { return JSON.stringify(JSON.parse(text), null, 2); } catch (e) { return text; }
+  }
+
   async function fetchPage(page) {
     const target = buildUrl(page);
+    const headers = buildHeaders();
+    const t0 = performance.now();
+    const entry = {                // what the request inspector shows
+      url: target, status: 0, statusText: "", ms: 0, body: "", note: "",
+      sent: headers.Authorization ? "Accept, Authorization (Basic, value hidden)" : "Accept"
+    };
     let res;
     try {
-      res = await fetch(target, { headers: buildHeaders() });
+      res = await fetch(target, { headers });
     } catch (err) {
+      entry.ms = Math.round(performance.now() - t0);
+      entry.note = "No response at all: the backend may be off, the address wrong, or CORS may be blocking this page.";
+      logRequest(entry);
       throw new Error(
         "Could not reach " + target + "\n" +
         "Check that the backend is running and that CORS allows this page's origin."
       );
     }
+    entry.status = res.status;
+    entry.statusText = res.statusText || "";
     if (!res.ok) {
+      try { entry.body = prettyJson(await res.text()); } catch (e) {}
+      entry.ms = Math.round(performance.now() - t0);
+      logRequest(entry);
       let msg = "Server responded with " + res.status + " " + res.statusText;
       if (res.status === 400) {
         msg += "\nIf the backend expects accountName, enter your account name in the field at the top.";
@@ -862,7 +1329,13 @@
       err.status = res.status;   // lets callers tell a wrong login (401) from other failures
       throw err;
     }
-    const data = await res.json();
+    const text = await res.text();
+    entry.ms = Math.round(performance.now() - t0);
+    entry.body = prettyJson(text);
+    logRequest(entry);
+    let data;
+    try { data = JSON.parse(text); }
+    catch (e) { throw new Error("The server answered, but the response is not valid JSON."); }
     const posts = Array.isArray(data) ? data : (data.content || []);   // Spring Page or plain array
     const info = data.page || {};
     let more;
@@ -903,6 +1376,8 @@
     feedId++;
     prefetched = null;
     loading = false;
+    firstLoading = false;
+    allPosts = [];
     source.tag = null;
     source.author = null;
     updateTagBar();
@@ -941,7 +1416,9 @@
     const id = ++feedId;          // this is now the newest feed; anything still loading for an older one is ignored
     prefetched = null;
     loading = true;
-    showMessage("Loading...");
+    firstLoading = true;
+    allPosts = [];
+    showSkeleton();
     let loaded = false;
     try {
       const r = await fetchPage(0);
@@ -950,15 +1427,9 @@
       pageNumber = r.number;
       more = r.more;
       totalElements = r.total;
-      if (!r.posts.length) {
-        showMessage(source.author ? "No posts found for " + source.author + "." : source.tag ? "No posts found for #" + source.tag + "." : "The request worked, but there are no posts to show.");
-        return;
-      }
-      feed.replaceChildren(...r.posts.map(renderSlide));
-      slideCount = r.posts.length;
-      current = 0;
-      feed.scrollTop = 0;
-      updateControls();
+      allPosts = r.posts.slice();
+      renderFeed();                   // the posts, or a message when there are none (or none match the filter)
+      if (!allPosts.length) return;
       startPrefetch();
       loaded = true;
     } catch (err) {
@@ -968,17 +1439,18 @@
       showMessage("Nothing loaded.");
       showError(err.message);
     } finally {
-      if (id === feedId) loading = false;
+      if (id === feedId) { loading = false; firstLoading = false; }
     }
     if (loaded && nearEnd(0)) loadMore();   // very small pages: the next one is needed straight away
   }
 
-  async function loadMore() {
+  async function loadMore(emptyStreak = 0) {
     if (loading || !more || !credentials) return;
     loading = true;
     const id = feedId;
     const page = pageNumber + 1;
     let appended = false;
+    let skipped = false;             // pages arrived but none of their posts matched the filter
     try {
       const job = prefetched && prefetched.id === id && prefetched.page === page
         ? prefetched.promise          // already on its way (or here) from the background request
@@ -989,10 +1461,18 @@
       pageNumber = r.number;
       more = r.more;
       totalElements = r.total;
-      r.posts.forEach(p => feed.appendChild(renderSlide(p)));
-      slideCount += r.posts.length;
-      appended = r.posts.length > 0;
-      updateControls();
+      allPosts.push(...r.posts);
+      const q = filterText();
+      const added = q ? r.posts.filter(post => matchesFilter(post, q)) : r.posts;
+      if (slideCount === 0) {
+        renderFeed();                 // replaces a "no match" message with the posts that match now
+      } else {
+        added.forEach(post => feed.appendChild(renderSlide(post)));
+        slideCount += added.length;
+        updateControls();
+      }
+      appended = added.length > 0;
+      skipped = !!q && !appended;
       startPrefetch();                // line up the page after this one
     } catch (err) {
       if (id === feedId) {
@@ -1002,7 +1482,10 @@
     } finally {
       if (id === feedId) loading = false;
     }
-    if (appended && id === feedId && nearEnd(current)) loadMore();
+    if (id === feedId) {
+      if (appended && nearEnd(current)) loadMore();
+      else if (skipped && emptyStreak < 5) loadMore(emptyStreak + 1);   // keep looking for the filtered text, but not forever
+    }
   }
 
   /* ---------- events ---------- */
@@ -1011,6 +1494,7 @@
     setMenuOpen(false);         // phones: fold the menu away once Load posts is pressed
     source.tag = null;          // Load posts always goes back to the full feed
     source.author = null;
+    searchInput.value = "";
     updateTagBar();
     loadFirst();
   });
@@ -1032,7 +1516,7 @@
   });
   signOutBtn.addEventListener("click", () => requireLogin(""));
   menuToggle.addEventListener("click", () => setMenuOpen(!headerEl.classList.contains("open")));
-  tagClear.addEventListener("click", () => { source.tag = null; source.author = null; updateTagBar(); loadFirst(); });
+  tagClear.addEventListener("click", () => { source.tag = null; source.author = null; searchInput.value = ""; updateTagBar(); loadFirst(); });
 
   // remember the account name between visits (wrapped in try/catch: storage can be unavailable)
   try { accountInput.value = localStorage.getItem("postsTester.account") || ""; } catch (e) {}
@@ -1062,10 +1546,15 @@
   });
 
   document.addEventListener("keydown", e => {
+    if (!lightbox.hidden) {               // image viewer open: Esc closes it
+      if (e.key === "Escape") closeLightbox();
+      return;
+    }
     if (!reader.hidden) {                 // reader open: Esc closes it, feed keys are ignored
       if (e.key === "Escape") closeReader();
       return;
     }
+    if (e.key === "Escape" && !inspector.hidden) { closeInspector(); return; }
     const tag = (e.target.tagName || "").toLowerCase();
     if (tag === "input" || tag === "select" || tag === "textarea") return;
     if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); go(1); }
@@ -1075,6 +1564,229 @@
   window.addEventListener("resize", () => {
     feed.scrollTo({ top: current * feed.clientHeight });   // keep the current post snapped
   });
+
+  /* ---------- filter box ---------- */
+  let searchTimer = null;
+  searchInput.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      if (!credentials || firstLoading || !allPosts.length) return;
+      renderFeed();
+    }, 200);
+  });
+
+  /* ---------- share from the full post view ---------- */
+  readerShare.addEventListener("click", () => { if (readerPost) sharePost(readerPost); });
+
+  /* ---------- request inspector ---------- */
+  const requestLog = [];          // newest first, at most 30 entries
+  let logSeq = 0;
+  let inspSelected = null;        // id of the entry on show; null means "always the newest"
+
+  function logRequest(entry) {
+    entry.id = ++logSeq;
+    entry.at = new Date();
+    requestLog.unshift(entry);
+    if (requestLog.length > 30) requestLog.pop();
+    renderInspector();
+  }
+
+  function renderInspector() {
+    inspCount.textContent = requestLog.length ? "(" + requestLog.length + ")" : "";
+    if (inspector.hidden) return;
+    const sel = requestLog.find(e => e.id === inspSelected) || requestLog[0];
+    if (!sel) {
+      inspList.replaceChildren(el("li", "insp-empty", "Nothing yet. Requests appear here as the feed loads."));
+      inspMeta.replaceChildren();
+      inspBody.textContent = "";
+      return;
+    }
+    inspList.replaceChildren(...requestLog.map(e => {
+      const li = el("li");
+      const b = el("button", "insp-row" + (e === sel ? " selected" : ""));
+      b.type = "button";
+      b.title = e.url;
+      b.appendChild(el("span", "insp-status " + (e.status >= 200 && e.status < 400 ? "ok" : "bad"), e.status ? String(e.status) : "ERR"));
+      b.appendChild(el("span", "insp-ms", e.ms + " ms"));
+      let shown = e.url;
+      try { const u = new URL(e.url); shown = u.pathname + u.search; } catch (x) {}
+      b.appendChild(el("span", "insp-url", shown));
+      b.addEventListener("click", () => { inspSelected = e.id; renderInspector(); });
+      li.appendChild(b);
+      return li;
+    }));
+    const row = (label, value) => {
+      const d = el("div");
+      d.appendChild(el("b", "", label + " "));
+      d.append(value);
+      return d;
+    };
+    inspMeta.replaceChildren(
+      row("GET", sel.url),
+      row("Status:", sel.status ? sel.status + " " + sel.statusText : "no response"),
+      row("Time:", sel.ms + " ms, at " + sel.at.toLocaleTimeString()),
+      row("Headers sent:", sel.sent)
+    );
+    const body = sel.body || sel.note || "(empty response body)";
+    inspBody.textContent = body.length > 40000 ? body.slice(0, 40000) + "\n... (shortened)" : body;
+  }
+
+  function openInspector() { setMenuOpen(false); inspector.hidden = false; renderInspector(); }
+  function closeInspector() { inspector.hidden = true; }
+  inspectorBtn.addEventListener("click", () => (inspector.hidden ? openInspector() : closeInspector()));
+  inspClose.addEventListener("click", closeInspector);
+  inspClear.addEventListener("click", () => { requestLog.length = 0; inspSelected = null; renderInspector(); });
+
+  /* ---------- zoomable image viewer: pinch, scroll wheel, drag, double-tap ---------- */
+  const lb = { scale: 1, x: 0, y: 0 };
+  const pointers = new Map();     // fingers (or the mouse) currently touching the viewer
+  let pinch = null;               // { dist, scale } while two fingers are down
+  let tapStart = null;
+  let lastTap = 0;
+
+  function applyLb() {
+    const maxX = (lb.scale - 1) * lbImg.clientWidth / 2;
+    const maxY = (lb.scale - 1) * lbImg.clientHeight / 2;
+    lb.x = Math.max(-maxX, Math.min(maxX, lb.x));      // keep the picture from being dragged out of sight
+    lb.y = Math.max(-maxY, Math.min(maxY, lb.y));
+    lbImg.style.transform = "translate(" + lb.x + "px, " + lb.y + "px) scale(" + lb.scale + ")";
+    lbImg.style.cursor = lb.scale > 1 ? "grab" : "zoom-in";
+  }
+
+  function openLightbox(src, alt) {
+    lbImg.src = src;
+    lbImg.alt = alt || "";
+    lb.scale = 1; lb.x = 0; lb.y = 0;
+    applyLb();
+    lightbox.hidden = false;
+    lbClose.focus();
+  }
+
+  function closeLightbox() {
+    lightbox.hidden = true;
+    lbImg.removeAttribute("src");
+    pointers.clear();
+    pinch = null;
+    tapStart = null;
+  }
+
+  function fingerDistance() {
+    const [a, b] = Array.from(pointers.values());
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function toggleZoom() {
+    if (lb.scale > 1) { lb.scale = 1; lb.x = 0; lb.y = 0; }
+    else lb.scale = 2.5;
+    applyLb();
+  }
+
+  lbClose.addEventListener("click", closeLightbox);
+
+  lightbox.addEventListener("pointerdown", e => {
+    if (lbClose.contains(e.target)) return;
+    try { lightbox.setPointerCapture(e.pointerId); } catch (err) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) pinch = { dist: fingerDistance(), scale: lb.scale };
+    tapStart = pointers.size === 1 ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
+  });
+
+  lightbox.addEventListener("pointermove", e => {
+    const p = pointers.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (pointers.size === 2 && pinch) {
+      lb.scale = Math.max(1, Math.min(6, pinch.scale * fingerDistance() / pinch.dist));
+    } else if (pointers.size === 1 && lb.scale > 1) {
+      lb.x += dx; lb.y += dy;                           // drag to look around a zoomed picture
+    }
+    if (tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 10) tapStart = null;
+    applyLb();
+  });
+
+  function endPointer(e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    pinch = null;
+    if (lb.scale <= 1.02) { lb.scale = 1; lb.x = 0; lb.y = 0; applyLb(); }
+    if (e.type === "pointerup" && tapStart && Date.now() - tapStart.t < 300) {
+      const now = Date.now();
+      if (now - lastTap < 320) { toggleZoom(); lastTap = 0; }   // second quick tap
+      else lastTap = now;
+    }
+    tapStart = null;
+  }
+  lightbox.addEventListener("pointerup", endPointer);
+  lightbox.addEventListener("pointercancel", endPointer);
+
+  lightbox.addEventListener("wheel", e => {
+    e.preventDefault();
+    lb.scale = Math.max(1, Math.min(6, lb.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    if (lb.scale === 1) { lb.x = 0; lb.y = 0; }
+    applyLb();
+  }, { passive: false });
+
+  /* ---------- pull down on the first post to refresh ---------- */
+  const PULL_TRIGGER = 70;
+  let pull = null;                // { startY, dy } while a pull gesture is going on
+
+  function showPull(dy) {
+    const shift = Math.min(dy * 0.5, 90);
+    ptrBox.style.transition = "none";
+    ptrBox.style.transform = "translate(-50%, " + (shift - 44 + 12) + "px)";
+    ptrBox.style.opacity = String(Math.min(shift / 40, 1));
+    ptrBox.textContent = dy >= PULL_TRIGGER ? "Release to refresh" : "Pull to refresh";
+  }
+
+  function hidePull() {
+    ptrBox.style.transition = "";
+    ptrBox.style.transform = "";
+    ptrBox.style.opacity = "";
+  }
+
+  feed.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1 || feed.scrollTop > 0 || loading || !credentials || !slideCount) { pull = null; return; }
+    pull = { startY: e.touches[0].clientY, dy: 0 };
+  }, { passive: true });
+
+  feed.addEventListener("touchmove", e => {
+    if (!pull) return;
+    const dy = e.touches[0].clientY - pull.startY;
+    if (dy <= 0 || feed.scrollTop > 0) { pull.dy = 0; hidePull(); return; }
+    pull.dy = dy;
+    if (e.cancelable) e.preventDefault();     // stops the browser's own pull-down reload from firing as well
+    showPull(dy);
+  }, { passive: false });
+
+  function endPull() {
+    if (!pull) return;
+    const ready = pull.dy >= PULL_TRIGGER;
+    pull = null;
+    hidePull();
+    if (ready) loadFirst();                   // same feed again: all posts, a tag, or an account
+  }
+  feed.addEventListener("touchend", endPull);
+  feed.addEventListener("touchcancel", () => { pull = null; hidePull(); });
+
+  /* ---------- install as an app ---------- */
+  let installEvent = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();                       // keep the browser's own banner away; the button below does the job
+    installEvent = e;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener("click", async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    try { await installEvent.userChoice; } catch (e) {}
+    installEvent = null;
+    installBtn.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { installBtn.hidden = true; installEvent = null; });
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+  }
 
   showLogin();
 </script>
