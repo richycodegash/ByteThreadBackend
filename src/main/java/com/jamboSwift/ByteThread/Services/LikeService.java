@@ -111,6 +111,7 @@ public class LikeService {
         Post post=postRepo.findById(request.postId()).orElseThrow(
                 ()->new ClientNotFoundException("Invalid post")
         );
+        Account postAccount=post.getAccount();
 
         Like like=likeRepo.findByAccountAndPost(account,post).orElseThrow(
                 ()-> new InvalidTransaction("You disliked / never liked the post")
@@ -120,7 +121,7 @@ public class LikeService {
 
         if (post.getLikesCount()>0)
             post.setLikesCount(post.getLikesCount()-1);
-        account.setLikeCount(Math.max(0,account.getLikeCount() - 1));
+        postAccount.setLikeCount(Math.max(0,postAccount.getLikeCount() - 1));
 
         postRepo.save(post);
         accountRepo.save(account);
