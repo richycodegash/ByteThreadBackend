@@ -124,7 +124,7 @@ public class LikeService {
         postAccount.setLikeCount(Math.max(0,postAccount.getLikeCount() - 1));
 
         postRepo.save(post);
-        accountRepo.save(account);
+        accountRepo.save(postAccount);
 
 
     }
